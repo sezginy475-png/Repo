@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Öğretmenler Günü</title>
+  <style>
+    body {
+      margin:0; background:#000; color:#fff;
+      font-family:Segoe UI, sans-serif;
+      overflow:hidden; text-align:center;
+    }
+    .hidden { display:none; }
+    .poster {
+      font-size:clamp(40px,7vw,90px);
+      font-weight:900;
+      background:linear-gradient(90deg,#ffd36a,#ff4d6d,#84e1a8,#7aa2ff);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      text-shadow:0 0 20px rgba(255,211,106,.4);
+      margin-top:60px;
+      animation:explode 1s ease forwards, glow 2s ease-in-out infinite alternate;
+      opacity:0; transform:scale(0.2);
+    }
+    @keyframes explode {
+      to { opacity:1; transform:scale(1); }
+    }
+    @keyframes glow {
+      from { text-shadow:0 0 14px rgba(255,211,106,.4); }
+      to   { text-shadow:0 0 36px rgba(255,77,109,.5); }
+    }
+    .names {
+      margin-top:30px; font-size:22px;
+      display:flex; flex-wrap:wrap; justify-content:center; gap:16px;
+    }
+    .pill {
+      padding:8px 14px; border-radius:999px;
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.2);
+      box-shadow:0 4px 12px rgba(0,0,0,.4);
+      opacity:0; transform:translateY(40px);
+      animation:fadeUp 1s ease forwards;
+    }
+    @keyframes fadeUp {
+      to { opacity:1; transform:translateY(0); }
+    }
+    canvas { position:fixed; inset:0; pointer-events:none; }
+  </style>
+</head>
+<body>
+  <!-- Başta gizli -->
+  <div id="content" class="hidden">
+    <h1 class="poster">Öğretmenler Günü Kutlu Olsun</h1>
+    <div class="names" id="names"></div>
+  </div>
+  <canvas id="fx"></canvas>
+
+  <script>
+    const teacherNames = [
+      "Alican Kavak","Çisem Akyaz","Aydoğan Ülgen","Murat Açıkel","Zeynep Kozan",
+      "Aygül İnanır Tilkioğlu","Gülay Kanat","Merve Kalın","Nabi Burç","Emine Yılmaz","Necla Kuruluş"
+    ];
+    const namesDiv = document.getElementById('names');
+    teacherNames.forEach((n,i)=>{
+      const span=document.createElement('span');
+      span.className='pill'; span.textContent=n;
+      span.style.animationDelay=(i*0.2+1)+"s"; // sırayla belirsin
+      namesDiv.appendChild(span);
+    });
+
+    const fxCanvas=document.getElementById('fx');
+    const ctx=fxCanvas.getContext('2d');
+    function resize(){fxCanvas.width=innerWidth; fxCanvas.height=innerHeight;}
+    resize(); addEventListener('resize',resize);
+
+    class Particle{
+      constructor(x,y,color){
+        this.x=x; this.y=y; this.color=color;
+        this.vx=(Math.random()-0.5)*6;
+        this.vy=(Math.random()-0.5)*6;
+        this.life=100; this.age=0;
+      }
+      update(){this.x+=this.vx; this.y+=this.vy; this.age++;}
+      draw(){
+        ctx.globalAlpha=1-this.age/this.life;
+        ctx.fillStyle=this.color;
+        ctx.beginPath(); ctx.arc(this.x,this.y,3,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha=1;
+      }
+    }
+    let particles=[];
+    function loop(){
+      ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+      particles.forEach(p=>{p.update();p.draw();});
+      particles=particles.filter(p=>p.age<p.life);
+      requestAnimationFrame(loop);
+    }
+    loop();
+    function burst(x,y){
+      for(let i=0;i<200;i++){
+        particles.push(new Particle(x,y,
+          pick(['#ff4d6d','#ffd36a','#84e1a8','#7aa2ff'])));
+      }
+    }
+    function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+    // 5 saniye sonra başlat
+    setTimeout(()=>{
+      document.getElementById('content').classList.remove('hidden');
+      burst(innerWidth/2,innerHeight/2); // ilk patlama
+      setInterval(()=>burst(rand(100,innerWidth-100),rand(100,innerHeight-100)),1500);
+    },5000);
+
+    function rand(min,max){return Math.random()*(max-min)+min;}
+  </script>
+</body>
+</html>
